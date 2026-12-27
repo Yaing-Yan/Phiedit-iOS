@@ -100,7 +100,7 @@ final class PhiBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegat
         }
     }
 
-    private func reply(_ id: String, payload: Any?) {
+    private func reply(_ id: String, _ payload: Any?) {
         evaluate("window.__phiResolve(\(quote(id)), true, \(jsLiteral(payload)), null)")
     }
 
