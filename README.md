@@ -10,6 +10,7 @@ App/Sources/
   PhieditApp.swift        SwiftUI 入口
   EditorWebView.swift     WKWebView 宿主（注入 phi 消息通道）
   PhiBridge.swift         原生桥：文件读写 / 文件选择 / 导出分享
+App/Assets.xcassets/      应用图标（取自上游 Electron 图标，放大至 1024x1024）
 Resources/
   web/                    上游 Web 构建产物（index.html + js/css + 字体）
   shaders/                着色器
