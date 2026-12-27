@@ -1,0 +1,95 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build iOS app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Phiedit2573.xcodeproj \
+            -scheme Phiedit2573 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Package IPA
+        run: |
+          APP="$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
+          if [ -z "$APP" ]; then
+            echo "FAIL: no .app produced" >&2
+            exit 1
+          fi
+          echo "app: $APP"
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Phiedit2573-unsigned.ipa Payload
+          ls -lh Phiedit2573-unsigned.ipa
+
+      - name: Verify IPA payload
+        run: |
+          echo "== IPA 内容 =="
+          unzip -l Phiedit2573-unsigned.ipa | head -40
+          echo
+          echo "== 关键资源检查 =="
+          unzip -l Phiedit2573-unsigned.ipa > ipa-list.txt
+          for f in "Payload/Phiedit2573.app/web/index.html" \
+                   "Payload/Phiedit2573.app/DefaultResourcePackage.zip" \
+                   "Payload/Phiedit2573.app/tips.txt" \
+                   "Payload/Phiedit2573.app/shaders/default.vsh" \
+                   "Payload/Phiedit2573.app/Info.plist"; do
+            if grep -qF "$f" ipa-list.txt; then
+              echo "OK   $f"
+            else
+              echo "MISS $f"
+              exit 1
+            fi
+          done
+          echo
+          echo "== 可执行文件架构 =="
+          rm -rf /tmp/appx && mkdir -p /tmp/appx
+          unzip -q Phiedit2573-unsigned.ipa -d /tmp/appx
+          lipo -info /tmp/appx/Payload/Phiedit2573.app/Phiedit2573 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Phiedit2573-unsigned-ipa
+          path: Phiedit2573-unsigned.ipa
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-logs
+          path: build.log
+          if-no-files-found: warn
