@@ -7,6 +7,7 @@
  */
 
 import Foundation
+import CoreFoundation
 import WebKit
 import UIKit
 import UniformTypeIdentifiers

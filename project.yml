@@ -47,3 +47,13 @@ targets:
       - sdk: WebKit.framework
       - sdk: UIKit.framework
       - sdk: UniformTypeIdentifiers.framework
+
+schemes:
+  Phiedit2573:
+    build:
+      targets:
+        Phiedit2573: all
+    run:
+      config: Debug
+    archive:
+      config: Release
