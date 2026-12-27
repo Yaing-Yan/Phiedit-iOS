@@ -69,7 +69,9 @@ final class PhiBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegat
             return quote(str)
         }
         if let num = value as? NSNumber {
-            if CFGetTypeID(num) == CFBooleanGetTypeID() {
+            // NSNumber 也承载布尔值，需要按 objCType 区分（'c'/'B' 表示布尔）
+            let objCType = String(cString: num.objCType)
+            if objCType == "c" || objCType == "B" {
                 return num.boolValue ? "true" : "false"
             }
             return num.stringValue
